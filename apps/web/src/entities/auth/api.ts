@@ -18,16 +18,27 @@ export function login(dto: LoginDto): Promise<User> {
   return http.post<User>("/auth/login", dto);
 }
 
-export function logout(): Promise<{ ok: true }> {
-  return http.post<{ ok: true }>("/auth/logout", {});
+// El service worker guarda respuestas de la API para usarlas sin conexión;
+// al salir de la cuenta se borran para que el siguiente usuario del
+// dispositivo no vea datos ajenos.
+async function clearOfflineApiCache(): Promise<void> {
+  if ("caches" in window) await caches.delete("sonora-api").catch(() => false);
+}
+
+export async function logout(): Promise<{ ok: true }> {
+  const result = await http.post<{ ok: true }>("/auth/logout", {});
+  await clearOfflineApiCache();
+  return result;
 }
 
 export function changePassword(dto: ChangePasswordDto): Promise<{ ok: true }> {
   return http.post<{ ok: true }>("/auth/password", dto);
 }
 
-export function deleteAccount(dto: DeleteAccountDto): Promise<{ ok: true }> {
-  return http.post<{ ok: true }>("/auth/delete-account", dto);
+export async function deleteAccount(dto: DeleteAccountDto): Promise<{ ok: true }> {
+  const result = await http.post<{ ok: true }>("/auth/delete-account", dto);
+  await clearOfflineApiCache();
+  return result;
 }
 
 // A 401 here just means "not logged in" — not worth retrying. Callers treat
